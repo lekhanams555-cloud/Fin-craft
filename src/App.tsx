@@ -1,0 +1,592 @@
+import { useEffect, useState } from 'react';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import {
+  collection,
+  doc,
+  limit,
+  onSnapshot,
+  query,
+  where,
+} from 'firebase/firestore';
+import {
+  BarChart3,
+  BookOpen,
+  LayoutDashboard,
+  ListOrdered,
+  Plus,
+  Settings,
+} from 'lucide-react';
+import { auth, db, googleProvider, handleFirestoreError, OperationType } from './firebase';
+import type {
+  AppView,
+  Category,
+  CurrencyCode,
+  LanguageCode,
+  SavingsGoal,
+  TutorMessage,
+  UserProfile,
+  Wallet,
+  Transaction,
+} from './types';
+import { TRANSLATIONS } from './i18n/translations';
+import {
+  createOnboardingAccount,
+  fetchUserProfile,
+  updateUserLanguage,
+  updateUserProfileSettings,
+} from './services/firestoreService';
+import { convertCurrency } from './utils/currency';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { AmbientBackdrop } from './components/AmbientBackdrop';
+import { LanguageSwitcher } from './components/LanguageSwitcher';
+import { LoginScreen } from './components/LoginScreen';
+import { OnboardingModal } from './components/OnboardingModal';
+import { DashboardView } from './components/DashboardView';
+import { QuickLogModal, type QuickLogTab } from './components/QuickLogModal';
+import { LedgerView } from './components/LedgerView';
+import { GoalsLiteracyView } from './components/GoalsLiteracyView';
+import { InsightsView } from './components/InsightsView';
+import { SettingsView } from './components/SettingsView';
+
+function FinCraftApp() {
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [language, setLanguage] = useState<LanguageCode>(() => {
+    const saved = localStorage.getItem('fincraft_lang');
+    return saved === 'kn' || saved === 'hi' ? saved : 'en';
+  });
+
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [creatingAccount, setCreatingAccount] = useState(false);
+  const [asyncError, setAsyncError] = useState<Error | null>(null);
+
+  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [goals, setGoals] = useState<SavingsGoal[]>([]);
+  const [tutorMessages, setTutorMessages] = useState<TutorMessage[]>([]);
+
+  const [activeView, setActiveView] = useState<AppView>('dashboard');
+  const [ledgerSubTab, setLedgerSubTab] = useState<string | undefined>(undefined);
+
+  const [quickLogOpen, setQuickLogOpen] = useState(false);
+  const [quickLogTab, setQuickLogTab] = useState<QuickLogTab>('manual');
+
+  // Auth listener
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
+      setUser(firebaseUser);
+      setAuthReady(true);
+      if (!firebaseUser) {
+        setProfile(null);
+        setProfileLoaded(false);
+        setWallets([]);
+        setCategories([]);
+        setTransactions([]);
+        setGoals([]);
+        setTutorMessages([]);
+      }
+    });
+    return unsub;
+  }, []);
+
+  // User profile listener
+  useEffect(() => {
+    if (!authReady || !user) return;
+    const uid = user.uid;
+    const path = `users/${uid}`;
+    const unsub = onSnapshot(
+      doc(db, 'users', uid),
+      (snap) => {
+        setProfileLoaded(true);
+        if (snap.exists()) {
+          const data = snap.data() as UserProfile;
+          setProfile(data);
+          if (data.language) {
+            setLanguage(data.language);
+            localStorage.setItem('fincraft_lang', data.language);
+          }
+          setShowOnboarding(false);
+        } else {
+          setProfile(null);
+          setShowOnboarding(true);
+        }
+      },
+      (err) => {
+        try {
+          handleFirestoreError(err, OperationType.GET, path);
+        } catch (wrapped) {
+          setAsyncError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+      }
+    );
+    return unsub;
+  }, [authReady, user]);
+
+  // Subcollection listeners once profile exists
+  const uid = user?.uid;
+  const hasProfile = Boolean(profile?.onboardingComplete);
+
+  useEffect(() => {
+    if (!authReady || !uid || !hasProfile) return;
+
+    const captureSnapshotError = (err: unknown, op: OperationType, path: string) => {
+      try {
+        handleFirestoreError(err, op, path);
+      } catch (wrapped) {
+        setAsyncError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    };
+
+    const wPath = `users/${uid}/wallets`;
+    const unsubWallets = onSnapshot(
+      query(collection(db, wPath), where('ownerId', '==', uid), limit(25)),
+      (snap) => {
+        const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Wallet, 'id'>) }));
+        setWallets(list);
+      },
+      (err) => captureSnapshotError(err, OperationType.LIST, wPath)
+    );
+
+    const cPath = `users/${uid}/categories`;
+    const unsubCategories = onSnapshot(
+      query(collection(db, cPath), where('ownerId', '==', uid), limit(30)),
+      (snap) => {
+        const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Category, 'id'>) }));
+        setCategories(list);
+      },
+      (err) => captureSnapshotError(err, OperationType.LIST, cPath)
+    );
+
+    const tPath = `users/${uid}/transactions`;
+    const unsubTx = onSnapshot(
+      query(collection(db, tPath), where('ownerId', '==', uid), limit(200)),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<Transaction, 'id'>) }))
+          .sort((a, b) => {
+            const cmp = b.date.localeCompare(a.date);
+            if (cmp !== 0) return cmp;
+            return (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0);
+          });
+        setTransactions(list);
+      },
+      (err) => captureSnapshotError(err, OperationType.LIST, tPath)
+    );
+
+    const gPath = `users/${uid}/goals`;
+    const unsubGoals = onSnapshot(
+      query(collection(db, gPath), where('ownerId', '==', uid), limit(30)),
+      (snap) => {
+        const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SavingsGoal, 'id'>) }));
+        setGoals(list);
+      },
+      (err) => captureSnapshotError(err, OperationType.LIST, gPath)
+    );
+
+    const mPath = `users/${uid}/tutorMessages`;
+    const unsubMessages = onSnapshot(
+      query(collection(db, mPath), where('ownerId', '==', uid), limit(50)),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<TutorMessage, 'id'>) }))
+          .sort((a, b) => (a.createdAt?.toMillis() || 0) - (b.createdAt?.toMillis() || 0));
+        setTutorMessages(list);
+      },
+      (err) => captureSnapshotError(err, OperationType.LIST, mPath)
+    );
+
+    return () => {
+      unsubWallets();
+      unsubCategories();
+      unsubTx();
+      unsubGoals();
+      unsubMessages();
+    };
+  }, [authReady, uid, hasProfile]);
+
+  const extractFriendlyError = (err: unknown, fallback: string): string => {
+    const raw = err instanceof Error ? err.message : String(err);
+    if (raw.includes('auth/popup-blocked')) {
+      return 'Sign-in popup was blocked by your browser. Please allow popups and try again.';
+    }
+    if (raw.includes('auth/popup-closed-by-user')) {
+      return 'Sign-in popup was closed before finishing. Please try again.';
+    }
+    if (raw.includes('auth/unauthorized-domain')) {
+      return 'This domain is not authorized for Google Sign-In in Firebase Authentication.';
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed?.error) return String(parsed.error);
+    } catch {
+      // Not JSON
+    }
+    return raw || fallback;
+  };
+
+  const handleLanguageChange = async (nextLang: LanguageCode) => {
+    setLanguage(nextLang);
+    localStorage.setItem('fincraft_lang', nextLang);
+    if (user && profile) {
+      try {
+        await updateUserLanguage(user.uid, nextLang);
+      } catch (err) {
+        console.error('Failed to persist language preference:', err);
+      }
+    }
+  };
+
+  const handleSignInWithGoogle = async () => {
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
+      if (!msg.includes('popup-closed-by-user')) {
+        setAuthError(extractFriendlyError(err, 'Google Sign-In failed.'));
+      }
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleOnboardingSubmit = async (data: {
+    name: string;
+    primaryCurrency: CurrencyCode;
+    monthlyIncome: number;
+    monthlyBudget: number;
+    language: LanguageCode;
+    photoUrl?: string;
+  }) => {
+    try {
+      let activeUser = auth.currentUser;
+      if (!activeUser) {
+        const cred = await signInWithPopup(auth, googleProvider);
+        activeUser = cred.user;
+      }
+      setCreatingAccount(true);
+      const existingProfile = await fetchUserProfile(activeUser.uid);
+      if (existingProfile) {
+        await updateUserProfileSettings(activeUser.uid, {
+          name: data.name,
+          primaryCurrency: data.primaryCurrency,
+          monthlyIncome: data.monthlyIncome,
+          monthlyBudget: data.monthlyBudget,
+          language: data.language,
+          photoUrl: data.photoUrl || existingProfile.photoUrl || activeUser.photoURL || '',
+          onboardingComplete: true,
+        });
+      } else {
+        await createOnboardingAccount({
+          uid: activeUser.uid,
+          email: activeUser.email || `${activeUser.uid}@fincraft.app`,
+          name: data.name,
+          primaryCurrency: data.primaryCurrency,
+          monthlyIncome: data.monthlyIncome,
+          monthlyBudget: data.monthlyBudget,
+          language: data.language,
+          photoUrl: data.photoUrl || activeUser.photoURL || '',
+        });
+      }
+      setLanguage(data.language);
+      localStorage.setItem('fincraft_lang', data.language);
+      setShowOnboarding(false);
+    } catch (err) {
+      throw new Error(extractFriendlyError(err, 'Unable to create account.'));
+    } finally {
+      setCreatingAccount(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      setActiveView('dashboard');
+    } catch (err) {
+      setAuthError(extractFriendlyError(err, 'Unable to sign out.'));
+    }
+  };
+
+  if (asyncError) {
+    throw asyncError;
+  }
+
+  const t = TRANSLATIONS[language];
+
+  if (!authReady || (user && (creatingAccount || !profileLoaded))) {
+    return (
+      <div className="relative min-h-screen flex items-center justify-center p-6">
+        <AmbientBackdrop />
+        <div className="glass-card rounded-2xl px-6 py-5 text-sm font-medium text-slate-700">
+          {t.loadingWorkspace}
+        </div>
+      </div>
+    );
+  }
+
+  // Signed out -> Login Screen + Create Account Onboarding Modal
+  if (!user) {
+    return (
+      <div className="relative min-h-screen">
+        <AmbientBackdrop />
+        <LoginScreen
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          onSignInWithGoogle={handleSignInWithGoogle}
+          onOpenCreateAccount={() => {
+            setAuthError(null);
+            setShowOnboarding(true);
+          }}
+          authError={authError}
+          authBusy={authBusy}
+        />
+        <OnboardingModal
+          isOpen={showOnboarding}
+          isSignedInAlready={false}
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          onClose={() => setShowOnboarding(false)}
+          onSubmit={handleOnboardingSubmit}
+        />
+      </div>
+    );
+  }
+
+  // Signed in but needs onboarding profile setup
+  if (!profile) {
+    return (
+      <div className="relative min-h-screen flex items-center justify-center p-6">
+        <AmbientBackdrop />
+        <OnboardingModal
+          isOpen={true}
+          isSignedInAlready={true}
+          initialName={user.displayName || ''}
+          initialPhotoUrl={user.photoURL || ''}
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          onClose={() => {}}
+          onSubmit={handleOnboardingSubmit}
+        />
+      </div>
+    );
+  }
+
+  const now = new Date();
+  const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const monthSpent = transactions
+    .filter((tx) => tx.date.startsWith(currentMonthPrefix) && tx.type === 'expense')
+    .reduce((s, tx) => s + tx.amountInPrimary, 0);
+  const totalNetBalance = wallets.reduce(
+    (sum, w) => sum + convertCurrency(w.balance, w.currency, profile.primaryCurrency),
+    0
+  );
+
+  const navItems: Array<{ id: AppView; label: string; icon: typeof LayoutDashboard }> = [
+    { id: 'dashboard', label: t.navDashboard, icon: LayoutDashboard },
+    { id: 'ledger', label: t.navLedger, icon: ListOrdered },
+    { id: 'goals', label: t.navGoals, icon: BookOpen },
+    { id: 'insights', label: t.navInsights, icon: BarChart3 },
+    { id: 'settings', label: t.navSettings, icon: Settings },
+  ];
+
+  const openQuickLog = (tab: QuickLogTab = 'manual') => {
+    setQuickLogTab(tab);
+    setQuickLogOpen(true);
+  };
+
+  const avatarUrl = profile.photoUrl || user.photoURL || '';
+  const avatarInitials = (profile.name || 'F').trim().slice(0, 2).toUpperCase();
+
+  return (
+    <div className="relative min-h-screen flex flex-col pb-20 md:pb-10">
+      <AmbientBackdrop />
+      {/* Top Bar Contract: Brand — Nav Links — Primary Action + Language Switcher */}
+      <header className="sticky top-0 z-30 bg-white/75 backdrop-blur-xl border-b border-emerald-900/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 md:gap-8">
+          {/* Zone 1: Single-line brand */}
+          <button
+            type="button"
+            onClick={() => setActiveView('dashboard')}
+            className="text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 font-display cursor-pointer"
+          >
+            {t.appName}
+          </button>
+
+          {/* Zone 2: Clean single-line nav links */}
+          <nav className="hidden md:flex items-center gap-6" aria-label="Primary navigation">
+            {navItems.map((item) => {
+              const active = activeView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setLedgerSubTab(undefined);
+                    setActiveView(item.id);
+                  }}
+                  className={`text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+                    active
+                      ? 'text-emerald-700 border-emerald-600'
+                      : 'text-slate-600 border-transparent hover:text-slate-900'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Zone 3: Language Switcher + Primary Action + Profile Avatar */}
+          <div className="flex items-center gap-2 shrink-0">
+            <LanguageSwitcher
+              language={profile.language}
+              onChange={handleLanguageChange}
+              compact
+            />
+            <button
+              type="button"
+              onClick={() => openQuickLog('manual')}
+              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">{t.quickLog}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('settings')}
+              className="w-9 h-9 rounded-xl overflow-hidden bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center text-xs font-bold shrink-0 border border-white shadow-xs hover:ring-2 hover:ring-emerald-500/40 transition-all cursor-pointer"
+              aria-label={t.navSettings}
+              title={profile.name}
+            >
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={profile.name}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span>{avatarInitials}</span>
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content Container */}
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {activeView === 'dashboard' && (
+          <DashboardView
+            profile={profile}
+            wallets={wallets}
+            categories={categories}
+            transactions={transactions}
+            onOpenQuickLog={openQuickLog}
+            onNavigate={(view, sub) => {
+              setLedgerSubTab(sub);
+              setActiveView(view);
+            }}
+          />
+        )}
+
+        {activeView === 'ledger' && (
+          <LedgerView
+            profile={profile}
+            wallets={wallets}
+            categories={categories}
+            transactions={transactions}
+            initialSubTab={ledgerSubTab}
+            onOpenQuickLog={() => openQuickLog('manual')}
+          />
+        )}
+
+        {activeView === 'goals' && (
+          <GoalsLiteracyView
+            profile={profile}
+            wallets={wallets}
+            goals={goals}
+            tutorMessages={tutorMessages}
+            monthSpent={monthSpent}
+            totalNetBalance={totalNetBalance}
+          />
+        )}
+
+        {activeView === 'insights' && (
+          <InsightsView
+            profile={profile}
+            wallets={wallets}
+            categories={categories}
+            transactions={transactions}
+          />
+        )}
+
+        {activeView === 'settings' && (
+          <SettingsView
+            profile={profile}
+            onLanguageChange={handleLanguageChange}
+            onSignOut={handleSignOut}
+          />
+        )}
+      </main>
+
+      {/* Mobile Bottom Navigation Bar (under 15% mobile height) */}
+      <nav
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/90 backdrop-blur-xl border-t border-slate-200 px-2 py-1.5 grid grid-cols-5 gap-1"
+        aria-label="Mobile navigation"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = activeView === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setLedgerSubTab(undefined);
+                setActiveView(item.id);
+              }}
+              className={`flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
+                active ? 'text-emerald-700 bg-emerald-50/80' : 'text-slate-600'
+              }`}
+            >
+              <Icon className="w-4 h-4 mb-0.5 shrink-0" />
+              <span className="truncate max-w-full px-1">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Quick Log Studio Modal */}
+      <QuickLogModal
+        isOpen={quickLogOpen}
+        initialTab={quickLogTab}
+        uid={profile.uid}
+        language={profile.language}
+        primaryCurrency={profile.primaryCurrency}
+        wallets={wallets}
+        categories={categories}
+        onClose={() => setQuickLogOpen(false)}
+      />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <FinCraftApp />
+    </ErrorBoundary>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "FinCraft",
+  "description": "Smart personal finance and financial literacy companion with multilingual AI tools, multi-currency wallets, budget tracking, and fraud protection.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
