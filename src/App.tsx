@@ -52,6 +52,7 @@ import { LedgerView } from './components/LedgerView';
 import { GoalsLiteracyView } from './components/GoalsLiteracyView';
 import { InsightsView } from './components/InsightsView';
 import { SettingsView } from './components/SettingsView';
+import { PWAInstallButton } from './components/PWAInstallButton';
 
 function FinCraftApp() {
   const [authReady, setAuthReady] = useState(false);
@@ -448,8 +449,9 @@ function FinCraftApp() {
             })}
           </nav>
 
-          {/* Zone 3: Language Switcher + Primary Action + Profile Avatar */}
+          {/* Zone 3: Language Switcher + Install App + Primary Action + Profile Avatar */}
           <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton language={profile.language} compact />
             <LanguageSwitcher
               language={profile.language}
               onChange={handleLanguageChange}

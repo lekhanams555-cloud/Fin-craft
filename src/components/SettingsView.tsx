@@ -6,6 +6,7 @@ import { TRANSLATIONS } from '../i18n/translations';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { updateUserProfileSettings } from '../services/firestoreService';
 import { compressProfilePhoto } from '../utils/imageCompress';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SettingsViewProps {
   profile: UserProfile;
@@ -85,9 +86,12 @@ export function SettingsView({ profile, onLanguageChange, onSignOut }: SettingsV
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">{t.settingsTitle}</h1>
-        <p className="text-sm text-slate-600 mt-1">{t.settingsSubtitle}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">{t.settingsTitle}</h1>
+          <p className="text-sm text-slate-600 mt-1">{t.settingsSubtitle}</p>
+        </div>
+        <PWAInstallButton language={profile.language} />
       </div>
 
       <form onSubmit={handleSave} className="glass-card rounded-3xl p-6 sm:p-8 space-y-6">

@@ -3,6 +3,7 @@ import { ArrowRight, ShieldCheck, Sparkles, TrendingUp, UserPlus } from 'lucide-
 import type { LanguageCode } from '../types';
 import { TRANSLATIONS } from '../i18n/translations';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface LoginScreenProps {
   language: LanguageCode;
@@ -27,11 +28,14 @@ export function LoginScreen({
   return (
     <div className="min-h-screen flex flex-col">
       {/* Top Bar */}
-      <header className="w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between gap-6">
+      <header className="w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between gap-4">
         <div className="text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 font-display">
           {t.appName}
         </div>
-        <LanguageSwitcher language={language} onChange={onLanguageChange} />
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton language={language} compact />
+          <LanguageSwitcher language={language} onChange={onLanguageChange} />
+        </div>
       </header>
 
       {/* Main Split Hero */}
