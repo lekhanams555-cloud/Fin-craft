@@ -27,6 +27,7 @@ import {
   removeSavingsGoal,
   saveTutorMessage,
 } from '../services/firestoreService';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
 interface GoalsLiteracyViewProps {
   profile: UserProfile;
@@ -46,6 +47,7 @@ export function GoalsLiteracyView({
   totalNetBalance,
 }: GoalsLiteracyViewProps) {
   const t = TRANSLATIONS[profile.language];
+  const isOnline = useOnlineStatus();
 
   // Goal creation
   const [showGoalForm, setShowGoalForm] = useState(false);
@@ -154,6 +156,10 @@ export function GoalsLiteracyView({
   };
 
   const handleAskTutor = async (questionText?: string) => {
+    if (!isOnline) {
+      setTutorError(t.offlineAiUnavailable);
+      return;
+    }
     const text = (questionText ?? tutorInput).trim();
     if (!text || tutorBusy) return;
     setTutorError(null);
@@ -610,6 +616,12 @@ export function GoalsLiteracyView({
             )}
           </div>
 
+          {!isOnline && (
+            <div className="mb-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
+              {t.offlineAiUnavailable}
+            </div>
+          )}
+
           {tutorError && (
             <div className="mb-2 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-800">
               {tutorError}
@@ -632,7 +644,7 @@ export function GoalsLiteracyView({
             />
             <button
               type="submit"
-              disabled={tutorBusy || !tutorInput.trim()}
+              disabled={tutorBusy || !tutorInput.trim() || !isOnline}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               <Send className="w-3.5 h-3.5" />

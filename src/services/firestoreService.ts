@@ -28,6 +28,25 @@ function safeId(prefix: string): string {
   return `${prefix}_${Date.now()}_${rand}`;
 }
 
+async function commitWrite(
+  writePromise: Promise<void>,
+  operationType: OperationType,
+  path: string
+): Promise<void> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    // Firestore persists the write synchronously to IndexedDB before awaiting server ACK.
+    writePromise.catch((err) => {
+      console.error('Queued offline Firestore write failed on sync:', operationType, path, err);
+    });
+    return;
+  }
+  try {
+    await writePromise;
+  } catch (err) {
+    handleFirestoreError(err, operationType, path);
+  }
+}
+
 export async function fetchUserProfile(uid: string): Promise<UserProfile | null> {
   const path = `users/${uid}`;
   try {
@@ -129,7 +148,7 @@ export async function createOnboardingAccount(params: {
       });
     }
 
-    await batch.commit();
+    await commitWrite(batch.commit(), OperationType.WRITE, path);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
@@ -156,7 +175,7 @@ export async function updateUserProfileSettings(
       payload.photoUrl = updates.photoUrl.length <= 60000 ? updates.photoUrl : '';
     }
     if (updates.onboardingComplete !== undefined) payload.onboardingComplete = updates.onboardingComplete;
-    await updateDoc(doc(db, 'users', uid), payload);
+    await commitWrite(updateDoc(doc(db, 'users', uid), payload), OperationType.UPDATE, path);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
   }
@@ -164,28 +183,28 @@ export async function updateUserProfileSettings(
 
 export async function updateUserLanguage(uid: string, language: LanguageCode): Promise<void> {
   const path = `users/${uid}`;
-  try {
-    await updateDoc(doc(db, 'users', uid), {
+  await commitWrite(
+    updateDoc(doc(db, 'users', uid), {
       language,
       updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
-  }
+    }),
+    OperationType.UPDATE,
+    path
+  );
 }
 
 export async function markLessonCompleted(uid: string, currentLessons: string[], lessonId: string): Promise<void> {
   const path = `users/${uid}`;
   if (currentLessons.includes(lessonId)) return;
   const next = [...currentLessons, lessonId].slice(0, 20);
-  try {
-    await updateDoc(doc(db, 'users', uid), {
+  await commitWrite(
+    updateDoc(doc(db, 'users', uid), {
       completedLessons: next,
       updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
-  }
+    }),
+    OperationType.UPDATE,
+    path
+  );
 }
 
 export async function addWallet(
@@ -194,8 +213,8 @@ export async function addWallet(
 ): Promise<void> {
   const id = safeId('wal');
   const path = `users/${uid}/wallets/${id}`;
-  try {
-    await setDoc(doc(db, 'users', uid, 'wallets', id), {
+  await commitWrite(
+    setDoc(doc(db, 'users', uid, 'wallets', id), {
       ownerId: uid,
       name: data.name.trim().slice(0, 60),
       currency: data.currency,
@@ -203,10 +222,10 @@ export async function addWallet(
       institution: data.institution.trim().slice(0, 60),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, path);
-  }
+    }),
+    OperationType.CREATE,
+    path
+  );
 }
 
 export async function updateWallet(
@@ -215,26 +234,22 @@ export async function updateWallet(
   data: { name: string; currency: CurrencyCode; balance: number; institution: string }
 ): Promise<void> {
   const path = `users/${uid}/wallets/${walletId}`;
-  try {
-    await updateDoc(doc(db, 'users', uid, 'wallets', walletId), {
+  await commitWrite(
+    updateDoc(doc(db, 'users', uid, 'wallets', walletId), {
       name: data.name.trim().slice(0, 60),
       currency: data.currency,
       balance: Number(data.balance) || 0,
       institution: data.institution.trim().slice(0, 60),
       updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
-  }
+    }),
+    OperationType.UPDATE,
+    path
+  );
 }
 
 export async function removeWallet(uid: string, walletId: string): Promise<void> {
   const path = `users/${uid}/wallets/${walletId}`;
-  try {
-    await deleteDoc(doc(db, 'users', uid, 'wallets', walletId));
-  } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, path);
-  }
+  await commitWrite(deleteDoc(doc(db, 'users', uid, 'wallets', walletId)), OperationType.DELETE, path);
 }
 
 export async function addCategory(
@@ -243,8 +258,8 @@ export async function addCategory(
 ): Promise<void> {
   const id = safeId('cat');
   const path = `users/${uid}/categories/${id}`;
-  try {
-    await setDoc(doc(db, 'users', uid, 'categories', id), {
+  await commitWrite(
+    setDoc(doc(db, 'users', uid, 'categories', id), {
       ownerId: uid,
       name: data.name.trim().slice(0, 50),
       type: data.type,
@@ -253,31 +268,27 @@ export async function addCategory(
       icon: data.icon.slice(0, 30) || 'tag',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, path);
-  }
+    }),
+    OperationType.CREATE,
+    path
+  );
 }
 
 export async function updateCategoryLimit(uid: string, category: Category, budgetLimit: number): Promise<void> {
   const path = `users/${uid}/categories/${category.id}`;
-  try {
-    await updateDoc(doc(db, 'users', uid, 'categories', category.id), {
+  await commitWrite(
+    updateDoc(doc(db, 'users', uid, 'categories', category.id), {
       budgetLimit: Math.max(0, Number(budgetLimit) || 0),
       updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
-  }
+    }),
+    OperationType.UPDATE,
+    path
+  );
 }
 
 export async function removeCategory(uid: string, categoryId: string): Promise<void> {
   const path = `users/${uid}/categories/${categoryId}`;
-  try {
-    await deleteDoc(doc(db, 'users', uid, 'categories', categoryId));
-  } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, path);
-  }
+  await commitWrite(deleteDoc(doc(db, 'users', uid, 'categories', categoryId)), OperationType.DELETE, path);
 }
 
 export async function createTransaction(params: {
@@ -332,7 +343,7 @@ export async function createTransaction(params: {
       });
     }
 
-    await batch.commit();
+    await commitWrite(batch.commit(), OperationType.CREATE, path);
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, path);
   }
@@ -358,7 +369,7 @@ export async function removeTransaction(
       });
     }
 
-    await batch.commit();
+    await commitWrite(batch.commit(), OperationType.DELETE, path);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }
@@ -376,8 +387,8 @@ export async function addSavingsGoal(
 ): Promise<void> {
   const id = safeId('goal');
   const path = `users/${uid}/goals/${id}`;
-  try {
-    await setDoc(doc(db, 'users', uid, 'goals', id), {
+  await commitWrite(
+    setDoc(doc(db, 'users', uid, 'goals', id), {
       ownerId: uid,
       title: data.title.trim().slice(0, 80),
       targetAmount: Math.max(1, Number(data.targetAmount) || 100),
@@ -387,10 +398,10 @@ export async function addSavingsGoal(
       category: data.category.trim().slice(0, 40) || 'Savings',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, path);
-  }
+    }),
+    OperationType.CREATE,
+    path
+  );
 }
 
 export async function contributeToGoal(params: {
@@ -416,7 +427,7 @@ export async function contributeToGoal(params: {
       });
     }
 
-    await batch.commit();
+    await commitWrite(batch.commit(), OperationType.UPDATE, path);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
   }
@@ -424,11 +435,7 @@ export async function contributeToGoal(params: {
 
 export async function removeSavingsGoal(uid: string, goalId: string): Promise<void> {
   const path = `users/${uid}/goals/${goalId}`;
-  try {
-    await deleteDoc(doc(db, 'users', uid, 'goals', goalId));
-  } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, path);
-  }
+  await commitWrite(deleteDoc(doc(db, 'users', uid, 'goals', goalId)), OperationType.DELETE, path);
 }
 
 export async function saveTutorMessage(
@@ -439,17 +446,17 @@ export async function saveTutorMessage(
 ): Promise<void> {
   const id = safeId('msg');
   const path = `users/${uid}/tutorMessages/${id}`;
-  try {
-    await setDoc(doc(db, 'users', uid, 'tutorMessages', id), {
+  await commitWrite(
+    setDoc(doc(db, 'users', uid, 'tutorMessages', id), {
       ownerId: uid,
       role,
       text: text.trim().slice(0, 4000),
       language,
       createdAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, path);
-  }
+    }),
+    OperationType.CREATE,
+    path
+  );
 }
 
 export async function clearTutorMessages(uid: string, messageIds: string[]): Promise<void> {
@@ -459,7 +466,7 @@ export async function clearTutorMessages(uid: string, messageIds: string[]): Pro
     for (const id of messageIds.slice(0, 100)) {
       batch.delete(doc(db, 'users', uid, 'tutorMessages', id));
     }
-    await batch.commit();
+    await commitWrite(batch.commit(), OperationType.DELETE, path);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }

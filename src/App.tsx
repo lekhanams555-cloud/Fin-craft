@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -53,6 +53,7 @@ import { GoalsLiteracyView } from './components/GoalsLiteracyView';
 import { InsightsView } from './components/InsightsView';
 import { SettingsView } from './components/SettingsView';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 function FinCraftApp() {
   const [authReady, setAuthReady] = useState(false);
@@ -83,6 +84,14 @@ function FinCraftApp() {
   const [quickLogOpen, setQuickLogOpen] = useState(false);
   const [quickLogTab, setQuickLogTab] = useState<QuickLogTab>('manual');
 
+  const [pendingSync, setPendingSync] = useState(false);
+  const pendingMapRef = useRef<Record<string, boolean>>({});
+  const markPending = (key: string, hasPending: boolean) => {
+    if (pendingMapRef.current[key] === hasPending) return;
+    pendingMapRef.current[key] = hasPending;
+    setPendingSync(Object.values(pendingMapRef.current).some(Boolean));
+  };
+
   // Auth listener
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (firebaseUser) => {
@@ -108,9 +117,11 @@ function FinCraftApp() {
     const path = `users/${uid}`;
     const unsub = onSnapshot(
       doc(db, 'users', uid),
+      { includeMetadataChanges: true },
       (snap) => {
-        setProfileLoaded(true);
+        markPending('profile', snap.metadata.hasPendingWrites);
         if (snap.exists()) {
+          setProfileLoaded(true);
           const data = snap.data() as UserProfile;
           setProfile(data);
           if (data.language) {
@@ -118,7 +129,8 @@ function FinCraftApp() {
             localStorage.setItem('fincraft_lang', data.language);
           }
           setShowOnboarding(false);
-        } else {
+        } else if (!snap.metadata.fromCache || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+          setProfileLoaded(true);
           setProfile(null);
           setShowOnboarding(true);
         }
@@ -131,7 +143,10 @@ function FinCraftApp() {
         }
       }
     );
-    return unsub;
+    return () => {
+      markPending('profile', false);
+      unsub();
+    };
   }, [authReady, user]);
 
   // Subcollection listeners once profile exists
@@ -152,7 +167,9 @@ function FinCraftApp() {
     const wPath = `users/${uid}/wallets`;
     const unsubWallets = onSnapshot(
       query(collection(db, wPath), where('ownerId', '==', uid), limit(25)),
+      { includeMetadataChanges: true },
       (snap) => {
+        markPending('wallets', snap.metadata.hasPendingWrites);
         const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Wallet, 'id'>) }));
         setWallets(list);
       },
@@ -162,7 +179,9 @@ function FinCraftApp() {
     const cPath = `users/${uid}/categories`;
     const unsubCategories = onSnapshot(
       query(collection(db, cPath), where('ownerId', '==', uid), limit(30)),
+      { includeMetadataChanges: true },
       (snap) => {
+        markPending('categories', snap.metadata.hasPendingWrites);
         const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Category, 'id'>) }));
         setCategories(list);
       },
@@ -172,13 +191,17 @@ function FinCraftApp() {
     const tPath = `users/${uid}/transactions`;
     const unsubTx = onSnapshot(
       query(collection(db, tPath), where('ownerId', '==', uid), limit(200)),
+      { includeMetadataChanges: true },
       (snap) => {
+        markPending('transactions', snap.metadata.hasPendingWrites);
         const list = snap.docs
           .map((d) => ({ id: d.id, ...(d.data() as Omit<Transaction, 'id'>) }))
           .sort((a, b) => {
             const cmp = b.date.localeCompare(a.date);
             if (cmp !== 0) return cmp;
-            return (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0);
+            const aTime = a.createdAt ? a.createdAt.toMillis() : Number.MAX_SAFE_INTEGER;
+            const bTime = b.createdAt ? b.createdAt.toMillis() : Number.MAX_SAFE_INTEGER;
+            return bTime - aTime;
           });
         setTransactions(list);
       },
@@ -188,7 +211,9 @@ function FinCraftApp() {
     const gPath = `users/${uid}/goals`;
     const unsubGoals = onSnapshot(
       query(collection(db, gPath), where('ownerId', '==', uid), limit(30)),
+      { includeMetadataChanges: true },
       (snap) => {
+        markPending('goals', snap.metadata.hasPendingWrites);
         const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SavingsGoal, 'id'>) }));
         setGoals(list);
       },
@@ -198,16 +223,27 @@ function FinCraftApp() {
     const mPath = `users/${uid}/tutorMessages`;
     const unsubMessages = onSnapshot(
       query(collection(db, mPath), where('ownerId', '==', uid), limit(50)),
+      { includeMetadataChanges: true },
       (snap) => {
+        markPending('tutorMessages', snap.metadata.hasPendingWrites);
         const list = snap.docs
           .map((d) => ({ id: d.id, ...(d.data() as Omit<TutorMessage, 'id'>) }))
-          .sort((a, b) => (a.createdAt?.toMillis() || 0) - (b.createdAt?.toMillis() || 0));
+          .sort((a, b) => {
+            const aTime = a.createdAt ? a.createdAt.toMillis() : Number.MAX_SAFE_INTEGER;
+            const bTime = b.createdAt ? b.createdAt.toMillis() : Number.MAX_SAFE_INTEGER;
+            return aTime - bTime;
+          });
         setTutorMessages(list);
       },
       (err) => captureSnapshotError(err, OperationType.LIST, mPath)
     );
 
     return () => {
+      markPending('wallets', false);
+      markPending('categories', false);
+      markPending('transactions', false);
+      markPending('goals', false);
+      markPending('tutorMessages', false);
       unsubWallets();
       unsubCategories();
       unsubTx();
@@ -250,6 +286,10 @@ function FinCraftApp() {
 
   const handleSignInWithGoogle = async () => {
     setAuthError(null);
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setAuthError(TRANSLATIONS[language].offlineSignInUnavailable);
+      return;
+    }
     setAuthBusy(true);
     try {
       await signInWithPopup(auth, googleProvider);
@@ -274,6 +314,9 @@ function FinCraftApp() {
     try {
       let activeUser = auth.currentUser;
       if (!activeUser) {
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          throw new Error(TRANSLATIONS[language].offlineSignInUnavailable);
+        }
         const cred = await signInWithPopup(auth, googleProvider);
         activeUser = cred.user;
       }
@@ -361,6 +404,7 @@ function FinCraftApp() {
           onClose={() => setShowOnboarding(false)}
           onSubmit={handleOnboardingSubmit}
         />
+        <OfflineIndicator language={language} pendingSync={false} />
       </div>
     );
   }
@@ -581,6 +625,9 @@ function FinCraftApp() {
         categories={categories}
         onClose={() => setQuickLogOpen(false)}
       />
+
+      {/* Offline & Sync Queue Indicator */}
+      <OfflineIndicator language={profile.language} pendingSync={pendingSync} />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { jsPDF } from 'jspdf';
 import type { Category, FraudAssessment, Transaction, UserProfile, Wallet } from '../types';
 import { TRANSLATIONS } from '../i18n/translations';
 import { convertCurrency, formatMoney } from '../utils/currency';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
 interface InsightsViewProps {
   profile: UserProfile;
@@ -26,6 +27,7 @@ const PALETTE = ['#059669', '#0ea5e9', '#6366f1', '#f59e0b', '#ec4899', '#14b8a6
 
 export function InsightsView({ profile, wallets, categories, transactions }: InsightsViewProps) {
   const t = TRANSLATIONS[profile.language];
+  const isOnline = useOnlineStatus();
   const primary = profile.primaryCurrency;
 
   const now = new Date();
@@ -119,6 +121,10 @@ export function InsightsView({ profile, wallets, categories, transactions }: Ins
   const [assessment, setAssessment] = useState<FraudAssessment | null>(null);
 
   const runFraudCheck = async () => {
+    if (!isOnline) {
+      setScamError(t.offlineAiUnavailable);
+      return;
+    }
     if (!scamInput.trim()) return;
     setScamError(null);
     setScamBusy(true);
@@ -533,7 +539,7 @@ export function InsightsView({ profile, wallets, categories, transactions }: Ins
           <div className="flex justify-end">
             <button
               type="button"
-              disabled={scamBusy || !scamInput.trim()}
+              disabled={scamBusy || !scamInput.trim() || !isOnline}
               onClick={runFraudCheck}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
             >
@@ -541,6 +547,12 @@ export function InsightsView({ profile, wallets, categories, transactions }: Ins
               <span>{scamBusy ? t.analyzing : t.analyzeRisk}</span>
             </button>
           </div>
+
+          {!isOnline && (
+            <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-xs text-amber-900">
+              {t.offlineAiUnavailable}
+            </div>
+          )}
 
           {scamError && (
             <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-xs text-rose-800">

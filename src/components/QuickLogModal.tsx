@@ -22,6 +22,7 @@ import type {
 import { CURRENCY_LIST } from '../utils/currency';
 import { TRANSLATIONS } from '../i18n/translations';
 import { createTransaction } from '../services/firestoreService';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
 export type QuickLogTab = 'manual' | 'voice' | 'sms' | 'receipt';
 
@@ -70,6 +71,7 @@ export function QuickLogModal({
   onClose,
 }: QuickLogModalProps) {
   const t = TRANSLATIONS[language];
+  const isOnline = useOnlineStatus();
   const [activeTab, setActiveTab] = useState<QuickLogTab>(initialTab);
   const defaultWalletId = wallets[0]?.id || '';
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -177,6 +179,10 @@ export function QuickLogModal({
   };
 
   const handleParseText = async (mode: 'voice' | 'sms', rawText: string) => {
+    if (!isOnline) {
+      setError(t.offlineManualHint);
+      return;
+    }
     if (!rawText.trim()) {
       setError('Please enter or speak a transaction message first.');
       return;
@@ -249,6 +255,10 @@ export function QuickLogModal({
   };
 
   const handleScanReceipt = async () => {
+    if (!isOnline) {
+      setError(t.offlineManualHint);
+      return;
+    }
     if (!receiptBase64) {
       setError('Please upload a receipt photo first.');
       return;
@@ -573,6 +583,12 @@ export function QuickLogModal({
             );
           })}
         </div>
+
+        {!isOnline && activeTab !== 'manual' && !showReview && (
+          <div className="mb-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs font-medium text-amber-900">
+            {t.offlineManualHint}
+          </div>
+        )}
 
         {error && (
           <div className="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs text-rose-800">

@@ -188,6 +188,12 @@ export interface Translations {
   loadingWorkspace: string;
   errorTitle: string;
   retry: string;
+  offlineBanner: string;
+  syncingChanges: string;
+  backOnlineSynced: string;
+  offlineAiUnavailable: string;
+  offlineSignInUnavailable: string;
+  offlineManualHint: string;
 }
 
 const en: Translations = {
@@ -373,6 +379,12 @@ const en: Translations = {
   loadingWorkspace: 'Loading your FinCraft workspace...',
   errorTitle: 'Something went wrong',
   retry: 'Try Again',
+  offlineBanner: 'Offline mode — showing saved data. Changes save locally and sync when you reconnect.',
+  syncingChanges: 'Syncing offline changes...',
+  backOnlineSynced: 'Back online — your data is synced.',
+  offlineAiUnavailable: 'This AI tool needs an internet connection. Everything else works offline.',
+  offlineSignInUnavailable: 'Google Sign-In requires an internet connection the first time. Reconnect to sign in.',
+  offlineManualHint: 'You are offline. Use Manual Add to log transactions now — they will sync automatically when you reconnect.',
 };
 
 const kn: Translations = {
@@ -558,6 +570,12 @@ const kn: Translations = {
   loadingWorkspace: 'ನಿಮ್ಮ ಫಿನ್‌ಕ್ರಾಫ್ಟ್ ಕಾರ್ಯಕ್ಷೇತ್ರ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   errorTitle: 'ದೋಷ ಸಂಭವಿಸಿದೆ',
   retry: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+  offlineBanner: 'ಆಫ್‌ಲೈನ್ ಮೋಡ್ — ಉಳಿಸಿದ ಡೇಟಾ ತೋರಿಸಲಾಗುತ್ತಿದೆ. ಬದಲಾವಣೆಗಳು ಸ್ಥಳೀಯವಾಗಿ ಉಳಿದು ಇಂಟರ್ನೆಟ್ ಬಂದಾಗ ಸಿಂಕ್ ಆಗುತ್ತವೆ.',
+  syncingChanges: 'ಆಫ್‌ಲೈನ್ ಬದಲಾವಣೆಗಳನ್ನು ಸಿಂಕ್ ಮಾಡಲಾಗುತ್ತಿದೆ...',
+  backOnlineSynced: 'ಮತ್ತೆ ಆನ್‌ಲೈನ್ — ನಿಮ್ಮ ಡೇಟಾ ಸಿಂಕ್ ಆಗಿದೆ.',
+  offlineAiUnavailable: 'ಈ AI ಸೌಲಭ್ಯಕ್ಕೆ ಇಂಟರ್ನೆಟ್ ಅಗತ್ಯವಿದೆ. ಉಳಿದ ಎಲ್ಲಾ ಸೌಲಭ್ಯಗಳು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ.',
+  offlineSignInUnavailable: 'ಮೊದಲ ಬಾರಿಗೆ Google ಸೈನ್ ಇನ್ ಮಾಡಲು ಇಂಟರ್ನೆಟ್ ಅಗತ್ಯವಿದೆ.',
+  offlineManualHint: 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಈಗ ವಹಿವಾಟು ದಾಖಲಿಸಲು ಕೈಯಾರೆ ಸೇರಿಸಿ ಬಳಸಿ — ಇಂಟರ್ನೆಟ್ ಬಂದಾಗ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸಿಂಕ್ ಆಗುತ್ತದೆ.',
 };
 
 const hi: Translations = {
@@ -743,6 +761,12 @@ const hi: Translations = {
   loadingWorkspace: 'आपका फिनक्राफ्ट कार्यक्षेत्र लोड हो रहा है...',
   errorTitle: 'कुछ गलत हो गया',
   retry: 'पुनः प्रयास करें',
+  offlineBanner: 'ऑफ़लाइन मोड — सहेजा गया डेटा दिख रहा है। बदलाव डिवाइस पर सहेजे जाएंगे और इंटरनेट आने पर सिंक होंगे।',
+  syncingChanges: 'ऑफ़लाइन बदलाव सिंक हो रहे हैं...',
+  backOnlineSynced: 'फिर से ऑनलाइन — आपका डेटा सिंक हो गया है।',
+  offlineAiUnavailable: 'इस AI सुविधा के लिए इंटरनेट आवश्यक है। बाकी सभी सुविधाएं ऑफ़लाइन काम करती हैं।',
+  offlineSignInUnavailable: 'पहली बार Google साइन इन करने के लिए इंटरनेट कनेक्शन आवश्यक है।',
+  offlineManualHint: 'आप ऑफ़लाइन हैं। अभी लेनदेन जोड़ने के लिए मैनुअल जोड़ें का उपयोग करें — इंटरनेट आने पर यह अपने आप सिंक हो जाएगा।',
 };
 
 export const TRANSLATIONS: Record<LanguageCode, Translations> = { en, kn, hi };
