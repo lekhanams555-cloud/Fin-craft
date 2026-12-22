@@ -303,6 +303,29 @@ async function startServer() {
       },
       appType: 'spa',
     });
+    if (process.env.DISABLE_HMR === 'true') {
+      app.get('/@vite/client', async (_req: Request, res: Response, next: express.NextFunction) => {
+        try {
+          const transformed = await vite.transformRequest('/@vite/client');
+          if (!transformed?.code) {
+            next();
+            return;
+          }
+          const code = transformed.code
+            .replace(
+              'transport.connect(createHMRHandler(handleMessage));',
+              '/* HMR WebSocket disabled in this environment */'
+            )
+            .replace(
+              /this\.transport\.send\(payload\)\.catch\(\(err\)\s*=>\s*\{\s*this\.logger\.error\(err\);\s*\}\);/,
+              '/* HMR send disabled in this environment */'
+            );
+          res.set('Cache-Control', 'no-store').type('application/javascript').send(code);
+        } catch {
+          next();
+        }
+      });
+    }
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
