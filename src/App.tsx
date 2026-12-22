@@ -18,6 +18,7 @@ import {
   BookOpen,
   LayoutDashboard,
   ListOrdered,
+  Lock,
   Plus,
   Settings,
 } from 'lucide-react';
@@ -54,6 +55,12 @@ import { InsightsView } from './components/InsightsView';
 import { SettingsView } from './components/SettingsView';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { AppLockScreen } from './components/AppLockScreen';
+import {
+  getAutoLockDelayMs,
+  loadAppLockConfig,
+  type AppLockConfig,
+} from './utils/appLock';
 
 function FinCraftApp() {
   const [authReady, setAuthReady] = useState(false);
@@ -92,12 +99,21 @@ function FinCraftApp() {
     setPendingSync(Object.values(pendingMapRef.current).some(Boolean));
   };
 
+  const [lockConfig, setLockConfig] = useState<AppLockConfig | null>(null);
+  const [isAppLocked, setIsAppLocked] = useState(false);
+  const hiddenAtRef = useRef<number | null>(null);
+
   // Auth listener
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
-      setAuthReady(true);
-      if (!firebaseUser) {
+      if (firebaseUser) {
+        const storedLock = loadAppLockConfig(firebaseUser.uid);
+        setLockConfig(storedLock);
+        setIsAppLocked(Boolean(storedLock?.enabled));
+      } else {
+        setLockConfig(null);
+        setIsAppLocked(false);
         setProfile(null);
         setProfileLoaded(false);
         setWallets([]);
@@ -106,9 +122,31 @@ function FinCraftApp() {
         setGoals([]);
         setTutorMessages([]);
       }
+      setAuthReady(true);
     });
     return unsub;
   }, []);
+
+  // Auto-lock when returning from background according to configured delay
+  useEffect(() => {
+    if (!lockConfig?.enabled) return;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAtRef.current = Date.now();
+      } else if (document.visibilityState === 'visible') {
+        const hiddenAt = hiddenAtRef.current;
+        hiddenAtRef.current = null;
+        if (hiddenAt !== null) {
+          const delayMs = getAutoLockDelayMs(lockConfig.autoLockDelay);
+          if (Date.now() - hiddenAt >= delayMs) {
+            setIsAppLocked(true);
+          }
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [lockConfig?.enabled, lockConfig?.autoLockDelay]);
 
   // User profile listener
   useEffect(() => {
@@ -357,6 +395,8 @@ function FinCraftApp() {
   const handleSignOut = async () => {
     try {
       await signOut(auth);
+      setIsAppLocked(false);
+      hiddenAtRef.current = null;
       setActiveView('dashboard');
     } catch (err) {
       setAuthError(extractFriendlyError(err, 'Unable to sign out.'));
@@ -454,6 +494,28 @@ function FinCraftApp() {
   const avatarUrl = profile.photoUrl || user.photoURL || '';
   const avatarInitials = (profile.name || 'F').trim().slice(0, 2).toUpperCase();
 
+  // Do not mount sensitive financial workspace behind the lock screen
+  if (lockConfig?.enabled && isAppLocked) {
+    return (
+      <div className="relative min-h-screen">
+        <AmbientBackdrop />
+        <AppLockScreen
+          profile={profile}
+          avatarUrl={avatarUrl}
+          config={lockConfig}
+          language={profile.language}
+          onUnlock={(updated) => {
+            if (updated) setLockConfig(updated);
+            hiddenAtRef.current = null;
+            setIsAppLocked(false);
+          }}
+          onConfigUpdate={(updated) => setLockConfig(updated)}
+          onSignOut={handleSignOut}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="relative min-h-screen flex flex-col pb-20 md:pb-10">
       <AmbientBackdrop />
@@ -501,6 +563,20 @@ function FinCraftApp() {
               onChange={handleLanguageChange}
               compact
             />
+            {lockConfig?.enabled && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickLogOpen(false);
+                  setIsAppLocked(true);
+                }}
+                aria-label={t.appLockLockNow}
+                title={t.appLockLockNow}
+                className="w-9 h-9 rounded-xl border border-emerald-200/80 bg-white/80 text-emerald-700 hover:bg-emerald-50 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              >
+                <Lock className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => openQuickLog('manual')}
@@ -583,6 +659,17 @@ function FinCraftApp() {
             profile={profile}
             onLanguageChange={handleLanguageChange}
             onSignOut={handleSignOut}
+            lockConfig={lockConfig}
+            onLockConfigChange={(cfg) => {
+              setLockConfig(cfg);
+              if (!cfg?.enabled) {
+                setIsAppLocked(false);
+              }
+            }}
+            onLockNow={() => {
+              setQuickLogOpen(false);
+              setIsAppLocked(true);
+            }}
           />
         )}
       </main>

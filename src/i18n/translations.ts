@@ -194,6 +194,47 @@ export interface Translations {
   offlineAiUnavailable: string;
   offlineSignInUnavailable: string;
   offlineManualHint: string;
+  appLockTitle: string;
+  appLockSubtitle: string;
+  appLockStatusOn: string;
+  appLockStatusOff: string;
+  appLockLocalNote: string;
+  appLockEnableBtn: string;
+  appLockDisableBtn: string;
+  appLockSetupTitle: string;
+  appLockChangePin: string;
+  appLockEnterPin: string;
+  appLockConfirmPin: string;
+  appLockSavePin: string;
+  appLockEnableBioCheckbox: string;
+  appLockBioUnavailable: string;
+  appLockIframeNotice: string;
+  appLockBiometricToggle: string;
+  appLockBioActiveHint: string;
+  appLockBioInactiveHint: string;
+  appLockEnableBio: string;
+  appLockDisableBio: string;
+  appLockAutoLockLabel: string;
+  appLockDelayImmediate: string;
+  appLockDelay1m: string;
+  appLockDelay5m: string;
+  appLockLockNow: string;
+  appLockPinInvalid: string;
+  appLockPinMismatch: string;
+  appLockPinSavedFallback: string;
+  appLockEnabledSuccess: string;
+  appLockDisabledSuccess: string;
+  appLockPinUpdated: string;
+  appLockBioEnabled: string;
+  appLockBioDisabled: string;
+  appLockLockedTitle: string;
+  appLockLockedBiometricHint: string;
+  appLockLockedPinHint: string;
+  appLockUseBiometric: string;
+  appLockVerifying: string;
+  appLockWrongPin: string;
+  appLockTooManyAttempts: string;
+  appLockForgotSignOut: string;
 }
 
 const en: Translations = {
@@ -385,6 +426,47 @@ const en: Translations = {
   offlineAiUnavailable: 'This AI tool needs an internet connection. Everything else works offline.',
   offlineSignInUnavailable: 'Google Sign-In requires an internet connection the first time. Reconnect to sign in.',
   offlineManualHint: 'You are offline. Use Manual Add to log transactions now — they will sync automatically when you reconnect.',
+  appLockTitle: 'Biometric & PIN App Lock',
+  appLockSubtitle: 'Protect your balances and ledger on this device with Fingerprint, Face ID, or a backup PIN.',
+  appLockStatusOn: 'Lock Enabled',
+  appLockStatusOff: 'Off',
+  appLockLocalNote: 'Stored safely on this device only (works offline). You will set a 4–6 digit backup PIN first.',
+  appLockEnableBtn: 'Enable App Lock',
+  appLockDisableBtn: 'Turn Off Lock',
+  appLockSetupTitle: 'Create a Backup PIN (4–6 digits)',
+  appLockChangePin: 'Change PIN',
+  appLockEnterPin: 'New PIN (4–6 digits)',
+  appLockConfirmPin: 'Confirm PIN',
+  appLockSavePin: 'Save & Enable',
+  appLockEnableBioCheckbox: 'Also enroll Fingerprint / Face ID / Windows Hello on this device',
+  appLockBioUnavailable: 'No device biometric sensor was detected here, so FinCraft will use your encrypted PIN lock.',
+  appLockIframeNotice: 'Inside an embedded preview frame, browsers may restrict biometric prompts. Your PIN works here, and Fingerprint / Face ID works directly in your browser or installed app.',
+  appLockBiometricToggle: 'Device Biometrics',
+  appLockBioActiveHint: 'Fingerprint / Face ID is active for quick unlock.',
+  appLockBioInactiveHint: 'Unlocking currently uses your backup PIN.',
+  appLockEnableBio: 'Enable Biometric',
+  appLockDisableBio: 'Disable Biometric',
+  appLockAutoLockLabel: 'Auto-lock when leaving app',
+  appLockDelayImmediate: 'Immediately',
+  appLockDelay1m: 'After 1 minute',
+  appLockDelay5m: 'After 5 minutes',
+  appLockLockNow: 'Lock Now',
+  appLockPinInvalid: 'Please enter a numeric PIN between 4 and 6 digits.',
+  appLockPinMismatch: 'PINs do not match. Please re-enter them.',
+  appLockPinSavedFallback: 'PIN lock enabled. Biometric setup was skipped because it could not run here.',
+  appLockEnabledSuccess: 'App lock enabled on this device.',
+  appLockDisabledSuccess: 'App lock turned off.',
+  appLockPinUpdated: 'Backup PIN updated successfully.',
+  appLockBioEnabled: 'Device biometric unlock enabled.',
+  appLockBioDisabled: 'Device biometric unlock disabled (PIN remains active).',
+  appLockLockedTitle: 'FinCraft is Locked',
+  appLockLockedBiometricHint: 'Unlock with your Fingerprint / Face ID or enter your PIN.',
+  appLockLockedPinHint: 'Enter your PIN to access your workspace.',
+  appLockUseBiometric: 'Unlock with Biometrics',
+  appLockVerifying: 'Verifying...',
+  appLockWrongPin: 'Incorrect PIN. Please try again.',
+  appLockTooManyAttempts: 'Too many wrong attempts. Try again in {seconds}s.',
+  appLockForgotSignOut: 'Forgot PIN? Sign out',
 };
 
 const kn: Translations = {
@@ -576,6 +658,47 @@ const kn: Translations = {
   offlineAiUnavailable: 'ಈ AI ಸೌಲಭ್ಯಕ್ಕೆ ಇಂಟರ್ನೆಟ್ ಅಗತ್ಯವಿದೆ. ಉಳಿದ ಎಲ್ಲಾ ಸೌಲಭ್ಯಗಳು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ.',
   offlineSignInUnavailable: 'ಮೊದಲ ಬಾರಿಗೆ Google ಸೈನ್ ಇನ್ ಮಾಡಲು ಇಂಟರ್ನೆಟ್ ಅಗತ್ಯವಿದೆ.',
   offlineManualHint: 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಈಗ ವಹಿವಾಟು ದಾಖಲಿಸಲು ಕೈಯಾರೆ ಸೇರಿಸಿ ಬಳಸಿ — ಇಂಟರ್ನೆಟ್ ಬಂದಾಗ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸಿಂಕ್ ಆಗುತ್ತದೆ.',
+  appLockTitle: 'ಬಯೋಮೆಟ್ರಿಕ್ ಮತ್ತು PIN ಆ್ಯಪ್ ಲಾಕ್',
+  appLockSubtitle: 'ಈ ಸಾಧನದಲ್ಲಿ ಫಿಂಗರ್‌ಪ್ರಿಂಟ್, ಫೇಸ್ ಐಡಿ ಅಥವಾ ಬ್ಯಾಕಪ್ PIN ಮೂಲಕ ನಿಮ್ಮ ಹಣಕಾಸು ವಿವರಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿರಿಸಿ.',
+  appLockStatusOn: 'ಲಾಕ್ ಸಕ್ರಿಯವಾಗಿದೆ',
+  appLockStatusOff: 'ಆಫ್',
+  appLockLocalNote: 'ಈ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ (ಆಫ್‌ಲೈನ್‌ನಲ್ಲೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ). ಮೊದಲು 4–6 ಅಂಕಿಗಳ PIN ಹೊಂದಿಸಿ.',
+  appLockEnableBtn: 'ಆ್ಯಪ್ ಲಾಕ್ ಸಕ್ರಿಯಗೊಳಿಸಿ',
+  appLockDisableBtn: 'ಲಾಕ್ ಆಫ್ ಮಾಡಿ',
+  appLockSetupTitle: 'ಬ್ಯಾಕಪ್ PIN ರಚಿಸಿ (4–6 ಅಂಕಿಗಳು)',
+  appLockChangePin: 'PIN ಬದಲಾಯಿಸಿ',
+  appLockEnterPin: 'ಹೊಸ PIN (4–6 ಅಂಕಿಗಳು)',
+  appLockConfirmPin: 'PIN ದೃಢೀಕರಿಸಿ',
+  appLockSavePin: 'ಉಳಿಸಿ ಮತ್ತು ಸಕ್ರಿಯಗೊಳಿಸಿ',
+  appLockEnableBioCheckbox: 'ಈ ಸಾಧನದಲ್ಲಿ ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ / ಫೇಸ್ ಐಡಿ / Windows Hello ಸಹ ಸೇರಿಸಿ',
+  appLockBioUnavailable: 'ಈ ಸಾಧನದಲ್ಲಿ ಬಯೋಮೆಟ್ರಿಕ್ ಸೆನ್ಸಾರ್ ಪತ್ತೆಯಾಗಿಲ್ಲ; ನಿಮ್ಮ ಸುರಕ್ಷಿತ PIN ಲಾಕ್ ಬಳಸಲಾಗುತ್ತದೆ.',
+  appLockIframeNotice: 'ಎಂಬೆಡೆಡ್ ಪ್ರಿವ್ಯೂ ಫ್ರೇಮ್‌ನಲ್ಲಿ ಬ್ರೌಸರ್‌ಗಳು ಬಯೋಮೆಟ್ರಿಕ್ ಪಾಪ್‌ಅಪ್ ನಿರ್ಬಂಧಿಸಬಹುದು. ಇಲ್ಲಿ PIN ಕೆಲಸ ಮಾಡುತ್ತದೆ, ಮತ್ತು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿದ ಆ್ಯಪ್ ಅಥವಾ ನೇರ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ / ಫೇಸ್ ಐಡಿ ಕೆಲಸ ಮಾಡುತ್ತದೆ.',
+  appLockBiometricToggle: 'ಸಾಧನದ ಬಯೋಮೆಟ್ರಿಕ್ಸ್',
+  appLockBioActiveHint: 'ತ್ವರಿತ ಅನ್‌ಲಾಕ್‌ಗಾಗಿ ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ / ಫೇಸ್ ಐಡಿ ಸಕ್ರಿಯವಾಗಿದೆ.',
+  appLockBioInactiveHint: 'ಪ್ರಸ್ತುತ ನಿಮ್ಮ ಬ್ಯಾಕಪ್ PIN ಬಳಸಿ ಅನ್‌ಲಾಕ್ ಮಾಡಲಾಗುತ್ತದೆ.',
+  appLockEnableBio: 'ಬಯೋಮೆಟ್ರಿಕ್ ಸಕ್ರಿಯಗೊಳಿಸಿ',
+  appLockDisableBio: 'ಬಯೋಮೆಟ್ರಿಕ್ ಆಫ್ ಮಾಡಿ',
+  appLockAutoLockLabel: 'ಆ್ಯಪ್ ಬಿಟ್ಟಾಗ ಸ್ವಯಂ ಲಾಕ್',
+  appLockDelayImmediate: 'ತಕ್ಷಣ',
+  appLockDelay1m: '1 ನಿಮಿಷದ ನಂತರ',
+  appLockDelay5m: '5 ನಿಮಿಷಗಳ ನಂತರ',
+  appLockLockNow: 'ಈಗಲೇ ಲಾಕ್ ಮಾಡಿ',
+  appLockPinInvalid: 'ದಯವಿಟ್ಟು 4 ರಿಂದ 6 ಅಂಕಿಗಳ ಸಂಖ್ಯಾತ್ಮಕ PIN ನಮೂದಿಸಿ.',
+  appLockPinMismatch: 'PIN ಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ. ಮತ್ತೆ ನಮೂದಿಸಿ.',
+  appLockPinSavedFallback: 'PIN ಲಾಕ್ ಸಕ್ರಿಯವಾಗಿದೆ. ಇಲ್ಲಿ ಬಯೋಮೆಟ್ರಿಕ್ ಸೆಟಪ್ ಸಾಧ್ಯವಾಗದ ಕಾರಣ ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.',
+  appLockEnabledSuccess: 'ಈ ಸಾಧನದಲ್ಲಿ ಆ್ಯಪ್ ಲಾಕ್ ಸಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ.',
+  appLockDisabledSuccess: 'ಆ್ಯಪ್ ಲಾಕ್ ಆಫ್ ಮಾಡಲಾಗಿದೆ.',
+  appLockPinUpdated: 'ಬ್ಯಾಕಪ್ PIN ಯಶಸ್ವಿಯಾಗಿ ನವೀಕರಿಸಲಾಗಿದೆ.',
+  appLockBioEnabled: 'ಸಾಧನದ ಬಯೋಮೆಟ್ರಿಕ್ ಅನ್‌ಲಾಕ್ ಸಕ್ರಿಯಗೊಂಡಿದೆ.',
+  appLockBioDisabled: 'ಬಯೋಮೆಟ್ರಿಕ್ ಅನ್‌ಲಾಕ್ ಆಫ್ ಮಾಡಲಾಗಿದೆ (PIN ಸಕ್ರಿಯವಾಗಿದೆ).',
+  appLockLockedTitle: 'ಫಿನ್‌ಕ್ರಾಫ್ಟ್ ಲಾಕ್ ಆಗಿದೆ',
+  appLockLockedBiometricHint: 'ನಿಮ್ಮ ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ / ಫೇಸ್ ಐಡಿ ಅಥವಾ PIN ನಮೂದಿಸಿ ಅನ್‌ಲಾಕ್ ಮಾಡಿ.',
+  appLockLockedPinHint: 'ನಿಮ್ಮ ಕಾರ್ಯಕ್ಷೇತ್ರ ತೆರೆಯಲು PIN ನಮೂದಿಸಿ.',
+  appLockUseBiometric: 'ಬಯೋಮೆಟ್ರಿಕ್ ಮೂಲಕ ಅನ್‌ಲಾಕ್',
+  appLockVerifying: 'ಪರಿಶೀಲಿಸುತ್ತಿದೆ...',
+  appLockWrongPin: 'ತಪ್ಪು PIN. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  appLockTooManyAttempts: 'ಹಲವು ತಪ್ಪು ಪ್ರಯತ್ನಗಳು. {seconds} ಸೆಕೆಂಡುಗಳಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  appLockForgotSignOut: 'PIN ಮರೆತಿರಾ? ಸೈನ್ ಔಟ್ ಮಾಡಿ',
 };
 
 const hi: Translations = {
@@ -767,6 +890,47 @@ const hi: Translations = {
   offlineAiUnavailable: 'इस AI सुविधा के लिए इंटरनेट आवश्यक है। बाकी सभी सुविधाएं ऑफ़लाइन काम करती हैं।',
   offlineSignInUnavailable: 'पहली बार Google साइन इन करने के लिए इंटरनेट कनेक्शन आवश्यक है।',
   offlineManualHint: 'आप ऑफ़लाइन हैं। अभी लेनदेन जोड़ने के लिए मैनुअल जोड़ें का उपयोग करें — इंटरनेट आने पर यह अपने आप सिंक हो जाएगा।',
+  appLockTitle: 'बायोमेट्रिक और PIN ऐप लॉक',
+  appLockSubtitle: 'इस डिवाइस पर फ़िंगरप्रिंट, फेस आईडी या बैकअप PIN से अपने बैलेंस और खाता बही को सुरक्षित रखें।',
+  appLockStatusOn: 'लॉक चालू है',
+  appLockStatusOff: 'बंद',
+  appLockLocalNote: 'केवल इस डिवाइस पर सुरक्षित रूप से सहेजा जाता है (ऑफ़लाइन भी काम करता है)। पहले 4–6 अंकों का PIN सेट करें।',
+  appLockEnableBtn: 'ऐप लॉक चालू करें',
+  appLockDisableBtn: 'लॉक बंद करें',
+  appLockSetupTitle: 'बैकअप PIN बनाएं (4–6 अंक)',
+  appLockChangePin: 'PIN बदलें',
+  appLockEnterPin: 'नया PIN (4–6 अंक)',
+  appLockConfirmPin: 'PIN की पुष्टि करें',
+  appLockSavePin: 'सहेजें और चालू करें',
+  appLockEnableBioCheckbox: 'इस डिवाइस पर फ़िंगरप्रिंट / फेस आईडी / Windows Hello भी जोड़ें',
+  appLockBioUnavailable: 'इस डिवाइस पर बायोमेट्रिक सेंसर नहीं मिला, इसलिए आपका सुरक्षित PIN लॉक काम करेगा।',
+  appLockIframeNotice: 'एम्बेडेड प्रीव्यू फ़्रेम में ब्राउज़र बायोमेट्रिक प्रॉम्प्ट को सीमित कर सकते हैं। यहां PIN काम करता है, और सीधे ब्राउज़र या इंस्टॉल किए गए ऐप में फ़िंगरप्रिंट / फेस आईडी काम करता है।',
+  appLockBiometricToggle: 'डिवाइस बायोमेट्रिक्स',
+  appLockBioActiveHint: 'त्वरित अनलॉक के लिए फ़िंगरप्रिंट / फेस आईडी चालू है।',
+  appLockBioInactiveHint: 'अभी अनलॉक के लिए बैकअप PIN उपयोग हो रहा है।',
+  appLockEnableBio: 'बायोमेट्रिक चालू करें',
+  appLockDisableBio: 'बायोमेट्रिक बंद करें',
+  appLockAutoLockLabel: 'ऐप छोड़ने पर ऑटो-लॉक',
+  appLockDelayImmediate: 'तुरंत',
+  appLockDelay1m: '1 मिनट बाद',
+  appLockDelay5m: '5 मिनट बाद',
+  appLockLockNow: 'अभी लॉक करें',
+  appLockPinInvalid: 'कृपया 4 से 6 अंकों का संख्यात्मक PIN दर्ज करें।',
+  appLockPinMismatch: 'PIN मेल नहीं खाते। कृपया फिर से दर्ज करें।',
+  appLockPinSavedFallback: 'PIN लॉक चालू हो गया है। यहां बायोमेट्रिक सेटअप उपलब्ध न होने के कारण छोड़ा गया।',
+  appLockEnabledSuccess: 'इस डिवाइस पर ऐप लॉक चालू हो गया है।',
+  appLockDisabledSuccess: 'ऐप लॉक बंद कर दिया गया है।',
+  appLockPinUpdated: 'बैकअप PIN सफलतापूर्वक अपडेट हो गया।',
+  appLockBioEnabled: 'डिवाइस बायोमेट्रिक अनलॉक चालू हो गया।',
+  appLockBioDisabled: 'बायोमेट्रिक अनलॉक बंद हो गया (PIN चालू रहेगा)।',
+  appLockLockedTitle: 'फिनक्राफ्ट लॉक है',
+  appLockLockedBiometricHint: 'फ़िंगरप्रिंट / फेस आईडी से अनलॉक करें या अपना PIN दर्ज करें।',
+  appLockLockedPinHint: 'अपना कार्यक्षेत्र खोलने के लिए PIN दर्ज करें।',
+  appLockUseBiometric: 'बायोमेट्रिक से अनलॉक करें',
+  appLockVerifying: 'जांच हो रही है...',
+  appLockWrongPin: 'गलत PIN। कृपया पुनः प्रयास करें।',
+  appLockTooManyAttempts: 'बहुत अधिक गलत प्रयास। {seconds} सेकंड बाद प्रयास करें।',
+  appLockForgotSignOut: 'PIN भूल गए? साइन आउट करें',
 };
 
 export const TRANSLATIONS: Record<LanguageCode, Translations> = { en, kn, hi };

@@ -7,14 +7,26 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { updateUserProfileSettings } from '../services/firestoreService';
 import { compressProfilePhoto } from '../utils/imageCompress';
 import { PWAInstallButton } from './PWAInstallButton';
+import { AppLockSettingsCard } from './AppLockSettingsCard';
+import type { AppLockConfig } from '../utils/appLock';
 
 interface SettingsViewProps {
   profile: UserProfile;
   onLanguageChange: (lang: LanguageCode) => void;
   onSignOut: () => Promise<void>;
+  lockConfig: AppLockConfig | null;
+  onLockConfigChange: (config: AppLockConfig | null) => void;
+  onLockNow: () => void;
 }
 
-export function SettingsView({ profile, onLanguageChange, onSignOut }: SettingsViewProps) {
+export function SettingsView({
+  profile,
+  onLanguageChange,
+  onSignOut,
+  lockConfig,
+  onLockConfigChange,
+  onLockNow,
+}: SettingsViewProps) {
   const t = TRANSLATIONS[profile.language];
 
   const [name, setName] = useState(profile.name);
@@ -270,6 +282,13 @@ export function SettingsView({ profile, onLanguageChange, onSignOut }: SettingsV
           </button>
         </div>
       </form>
+
+      <AppLockSettingsCard
+        profile={profile}
+        lockConfig={lockConfig}
+        onLockConfigChange={onLockConfigChange}
+        onLockNow={onLockNow}
+      />
     </div>
   );
 }
